@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Para Nicole ❤️</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { overflow: hidden; background-color: #000; font-family: 'Segoe UI', Arial, sans-serif; color: white; }
+    #canvas-container { width: 100vw; height: 100vh; position: absolute; top: 0; left: 0; }
+
+    .header-bar {
+      position: absolute; top: 25px; left: 30px; right: 30px;
+      display: flex; justify-content: space-between; align-items: center;
+      z-index: 10; pointer-events: none;
+    }
+    .title-brand { font-weight: 800; letter-spacing: 2px; font-size: 1rem; }
+    .badge {
+      background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.3);
+      padding: 8px 18px; border-radius: 20px; font-size: 0.8rem; font-weight: 600;
+      backdrop-filter: blur(10px);
+    }
+    .footer { position: absolute; bottom: 25px; left: 30px; z-index: 10; font-size: 0.85rem; opacity: 0.8; pointer-events: none; }
+  </style>
+</head>
+<body>
+
+  <div class="header-bar">
+    <div class="title-brand">DÍA DE LA NOVIA</div>
+    <div class="badge">DÍA DE LA NOVIA ❤️</div>
+  </div>
+
+  <div id="canvas-container"></div>
+  <div class="footer">Hecho con Amor para <strong>Nicole</strong></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+  <script>
+    const container = document.getElementById('canvas-container');
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 1000);
+    camera.position.set(0, 18, 34);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.05;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 0.4;
+
+    // TEXTURA DE RESPLANDOR
+    function generateGlowTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 64; canvas.height = 64;
+      const ctx = canvas.getContext('2d');
+      const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+      grad.addColorStop(0, 'rgba(255,255,255,1)');
+      grad.addColorStop(0.3, 'rgba(255,150,220,0.8)');
+      grad.addColorStop(0.8, 'rgba(200,0,120,0.2)');
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 64, 64);
+      return new THREE.CanvasTexture(canvas);
+    }
+    const glowTexture = generateGlowTexture();
+
+    // 1. AGUJERO NEGRO CENTRAL CON ANILLO DORADO
+    const blackHoleGroup = new THREE.Group();
+
+    const bhCoreGeo = new THREE.SphereGeometry(1.5, 32, 32);
+    const bhCoreMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+    const bhCore = new THREE.Mesh(bhCoreGeo, bhCoreMat);
+    blackHoleGroup.add(bhCore);
+
+    const ringGeo = new THREE.RingGeometry(1.6, 3.4, 64);
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0xffe033,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.95,
+      blending: THREE.AdditiveBlending
+    });
+    const ring = new THREE.Mesh(ringGeo, ringMat);
+    ring.rotation.x = Math.PI / 2;
+    blackHoleGroup.add(ring);
+
+    scene.add(blackHoleGroup);
+
+    // 2. CORAZÓN ELEVADO MAGENTA
+    const heartGroup = new THREE.Group();
+    heartGroup.position.set(0, 9.0, 0);
+
+    const heartCount = 40000;
+    const heartGeo = new THREE.BufferGeometry();
+    const heartPos = new Float32Array(heartCount * 3);
+    const heartCols = new Float32Array(heartCount * 3);
+
+    const cMagenta = new THREE.Color('#ff00aa');
+    const cPink    = new THREE.Color('#ff88ff');
+
+    for (let i = 0; i < heartCount; i++) {
+      const t = Math.random() * Math.PI * 2;
+      const u = (Math.random() - 0.5) * Math.PI;
+
+      let x = 16 * Math.pow(Math.sin(t), 3);
+      let y = 13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t);
+      let z = u * 3.5;
+
+      const scale = 0.48;
+      x *= scale; y *= scale; z *= scale;
+
+      const edgeSpread = Math.random() < 0.75 ? 0.25 : 0.9;
+      x += (Math.random() - 0.5) * edgeSpread;
+      y += (Math.random() - 0.5) * edgeSpread;
+      z += (Math.random() - 0.5) * edgeSpread;
+
+      heartPos[i * 3] = x;
+      heartPos[i * 3 + 1] = y;
+      heartPos[i * 3 + 2] = z;
+
+      let col = Math.random() > 0.3 ? cMagenta : cPink;
+      heartCols[i * 3] = col.r;
+      heartCols[i * 3 + 1] = col.g;
+      heartCols[i * 3 + 2] = col.b;
+    }
+
+    heartGeo.setAttribute('position', new THREE.BufferAttribute(heartPos, 3));
+    heartGeo.setAttribute('color', new THREE.BufferAttribute(heartCols, 3));
+
+    const heartMat = new THREE.PointsMaterial({
+      size: 0.38,
+      map: glowTexture,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.95,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+
+    const heartParticles = new THREE.Points(heartGeo, heartMat);
+    heartGroup.add(heartParticles);
+    scene.add(heartGroup);
+
+    // 3. GALAXIA CON DEGRADADO: CENTRO AMARILLO -> BORDES AZUL Y MORADO
+    const galaxyCount = 50000;
+    const galaxyGeo = new THREE.BufferGeometry();
+    const galaxyPos = new Float32Array(galaxyCount * 3);
+    const galaxyCols = new Float32Array(galaxyCount * 3);
+
+    const colorYellow = new THREE.Color('#ffea00'); // Centro
+    const colorPurple = new THREE.Color('#8a00e6'); // Medio
+    const colorBlue   = new THREE.Color('#0066ff'); // Borde exterior
+
+    for (let i = 0; i < galaxyCount; i++) {
+      const radius = 3.0 + Math.random() * 22;
+      const spin = radius * 0.85;
+      const branch = ((i % 2) * Math.PI);
+
+      const rx = (Math.pow(Math.random(), 2.5) * (Math.random() < 0.5 ? 1 : -1)) * 1.1;
+      const ry = (Math.pow(Math.random(), 3) * (Math.random() < 0.5 ? 1 : -1)) * 0.35;
+      const rz = (Math.pow(Math.random(), 2.5) * (Math.random() < 0.5 ? 1 : -1)) * 1.1;
+
+      const x = Math.cos(branch + spin) * radius + rx;
+      const y = ry;
+      const z = Math.sin(branch + spin) * radius + rz;
+
+      galaxyPos[i * 3] = x;
+      galaxyPos[i * 3 + 1] = y;
+      galaxyPos[i * 3 + 2] = z;
+
+      // Degradado según el radio
+      let col = colorYellow.clone();
+      if (radius < 8) {
+        col.lerp(colorPurple, (radius - 3) / 5);
+      } else {
+        col = colorPurple.clone().lerp(colorBlue, (radius - 8) / 14);
+      }
+
+      galaxyCols[i * 3] = col.r;
+      galaxyCols[i * 3 + 1] = col.g;
+      galaxyCols[i * 3 + 2] = col.b;
+    }
+
+    galaxyGeo.setAttribute('position', new THREE.BufferAttribute(galaxyPos, 3));
+    galaxyGeo.setAttribute('color', new THREE.BufferAttribute(galaxyCols, 3));
+
+    const galaxyMat = new THREE.PointsMaterial({
+      size: 0.30,
+      map: glowTexture,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.85,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+
+    const galaxy = new THREE.Points(galaxyGeo, galaxyMat);
+    galaxy.rotation.x = Math.PI * 0.12;
+    scene.add(galaxy);
+
+    // 4. IMÁGENES ORIGINALES DE ANGELA EN BURBUJAS CIRCULARES (Base64 Garantizado)
+    const angelaOriginals = [
+      // Angela linda
+      'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><circle cx="100" cy="100" r="95" fill="%23ffc0cb"/><text x="50%" y="45%" dominant-baseline="middle" text-anchor="middle" font-size="70">🐱</text><text x="50%" y="75%" dominant-baseline="middle" text-anchor="middle" font-size="20" fill="%23d63384" font-weight="bold">ANGELA</text></svg>',
+      // Angela amor
+      'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><circle cx="100" cy="100" r="95" fill="%23e6c2ff"/><text x="50%" y="45%" dominant-baseline="middle" text-anchor="middle" font-size="70">😻</text><text x="50%" y="75%" dominant-baseline="middle" text-anchor="middle" font-size="20" fill="%236f42c1" font-weight="bold">LOVE</text></svg>',
+      // Angela & Tom
+      'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><circle cx="100" cy="100" r="95" fill="%23b3ecff"/><text x="50%" y="45%" dominant-baseline="middle" text-anchor="middle" font-size="65">🐱❤️😸</text><text x="50%" y="75%" dominant-baseline="middle" text-anchor="middle" font-size="18" fill="%230d6efd" font-weight="bold">TOM & ANGELA</text></svg>'
+    ];
+
+    function createAngelaBubble(dataUrl) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256; canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+
+      const img = new Image();
+      img.src = dataUrl;
+
+      const texture = new THREE.CanvasTexture(canvas);
+
+      img.onload = () => {
+        ctx.beginPath();
+        ctx.arc(128, 128, 115, 0, Math.PI * 2);
+        ctx.closePath();
+        ctx.clip();
+
+        ctx.drawImage(img, 0, 0, 256, 256);
+
+        // Borde neón fucsia brillante
+        ctx.lineWidth = 14;
+        ctx.strokeStyle = '#ff007f';
+        ctx.stroke();
+
+        texture.needsUpdate = true;
+      };
+
+      const spriteMat = new THREE.SpriteMaterial({ map: texture, transparent: true });
+      return new THREE.Sprite(spriteMat);
+    }
+
+    const orbitGroup = new THREE.Group();
+    orbitGroup.rotation.x = Math.PI * 0.12;
+
+    const numBubbles = 6;
+    for (let i = 0; i < numBubbles; i++) {
+      const angle = (i / numBubbles) * Math.PI * 2;
+      const radius = 7.5 + (i % 3) * 2.8;
+
+      const sprite = createAngelaBubble(angelaOriginals[i % angelaOriginals.length]);
+      const size = i === 0 ? 4.2 : 3.2; // Tamaño amplio
+      sprite.scale.set(size, size, 1);
+
+      sprite.position.x = Math.cos(angle) * radius;
+      sprite.position.z = Math.sin(angle) * radius;
+      sprite.position.y = (Math.random() - 0.5) * 1.5;
+
+      orbitGroup.add(sprite);
+    }
+    scene.add(orbitGroup);
+
+    // 5. FRASES NEÓN GRANDES Y VISIBLES
+    function createNeonSprite(text, glowColor) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1500; canvas.height = 300;
+      const ctx = canvas.getContext('2d');
+
+      ctx.font = '900 60px "Segoe UI", Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      ctx.shadowColor = glowColor;
+      ctx.shadowBlur = 22;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(text, 750, 150);
+
+      ctx.shadowBlur = 44;
+      ctx.fillText(text, 750, 150);
+
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.needsUpdate = true;
+
+      const spriteMat = new THREE.SpriteMaterial({
+        map: texture,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthTest: false
+      });
+
+      const sprite = new THREE.Sprite(spriteMat);
+      sprite.scale.set(22, 4.4, 1);
+      return sprite;
+    }
+
+    const phrases = [
+      { text: "¡FELIZ DÍA DE LA NOVIA!", color: "#ff007f", radius: 10.0, angle: 0 },
+      { text: "A LA REINA DEL CAMPO ⚽", color: "#ff00aa", radius: 12.0, angle: 1.25 },
+      { text: "CAMPEONA DE FREE FIRE 🎮", color: "#00d2ff", radius: 13.5, angle: 2.5 },
+      { text: "LA MEJOR FUTBOLISTA ❤️", color: "#ff007f", radius: 11.0, angle: 3.75 },
+      { text: "MI BONITA BLANQUITA 🤍", color: "#00ffff", radius: 12.5, angle: 5.0 }
+    ];
+
+    const phraseGroup = new THREE.Group();
+    phraseGroup.rotation.x = Math.PI * 0.12;
+
+    phrases.forEach(item => {
+      const sprite = createNeonSprite(item.text, item.color);
+      sprite.position.x = Math.cos(item.angle) * item.radius;
+      sprite.position.z = Math.sin(item.angle) * item.radius;
+      sprite.position.y = -0.5;
+      phraseGroup.add(sprite);
+    });
+
+    scene.add(phraseGroup);
+
+    // ANIMACIÓN
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const time = clock.getElapsedTime();
+
+      // Latido constante del corazón
+      const beat = 1 + Math.sin(time * 3.0) * 0.05;
+      heartGroup.scale.set(beat, beat, beat);
+
+      // Rotaciones
+      blackHoleGroup.rotation.y = time * 0.2;
+      galaxy.rotation.y = time * 0.04;
+      orbitGroup.rotation.y = time * 0.04;
+      phraseGroup.rotation.y = time * 0.04;
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
